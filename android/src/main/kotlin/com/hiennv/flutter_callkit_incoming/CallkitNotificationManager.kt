@@ -39,7 +39,10 @@ class CallkitNotificationManager(
 
         const val EXTRA_TIME_START_CALL = "EXTRA_TIME_START_CALL"
 
-        const val NOTIFICATION_CHANNEL_ID_INCOMING = "callkit_incoming_channel_id"
+        // OOAK: "_v2" because bypassDnd cannot be changed on a channel that
+        // already exists, and every installed device already has the old id
+        // with bypassDnd=false. A new id is the only way to get the flag set.
+        const val NOTIFICATION_CHANNEL_ID_INCOMING = "callkit_incoming_channel_id_v2"
         const val NOTIFICATION_CHANNEL_ID_ONGOING = "callkit_ongoing_channel_id"
         const val NOTIFICATION_CHANNEL_ID_MISSED = "callkit_missed_channel_id"
 
@@ -893,6 +896,15 @@ class CallkitNotificationManager(
                         enableLights(true)
                         enableVibration(true)
                         setSound(null, null)
+                        // OOAK: an incoming call must ring through Do Not
+                        // Disturb, the way the dialer does. Without this the OS
+                        // applies SUPPRESSED_EFFECT_FULL_SCREEN_INTENT and
+                        // SUPPRESSED_EFFECT_PEEK and the call is silently
+                        // stacked in the shade — verified on device 2026-08-16.
+                        // Only takes effect once the user has granted the app
+                        // notification-policy access; it is a no-op otherwise,
+                        // so it is always safe to set.
+                        setBypassDnd(true)
                     }
                 }
                 channelCall.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
